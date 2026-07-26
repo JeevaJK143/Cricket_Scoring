@@ -21,41 +21,58 @@ final ballTimelineProvider = Provider.family<List<Widget>, int>((ref, matchId) {
       List<Widget> widgets = [];
       int validBallCount = 0;
       int over = 0;
+      int overRunTotal = 0;
 
       for (int i = 0; i < balls.length; i++) {
         final ball = balls[i];
 
         widgets.add(BallWidget(ball: ball));
 
-        /// valid ball count
+        // Accumulate raw runs for over total (no config access here, so no extras penalty)
+        overRunTotal += ball.runs;
+
         if (!ball.isWide && !ball.isNoBall) {
           validBallCount++;
         }
 
-        /// over divider
         if (validBallCount == 6 && i != balls.length - 1) {
           over++;
+          final runLabel = overRunTotal;
 
           widgets.add(
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: 6),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     height: 36,
                     alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          "$over",
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$over',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              '$runLabel',
+                              style: const TextStyle(
+                                color: Colors.white38,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 6),
                         Container(color: Colors.grey, width: 1.5, height: 20),
                       ],
                     ),
@@ -66,15 +83,14 @@ final ballTimelineProvider = Provider.family<List<Widget>, int>((ref, matchId) {
           );
 
           validBallCount = 0;
+          overRunTotal = 0;
         }
       }
 
       return widgets;
     },
 
-    loading:
-        () => [const SizedBox(width: 40, child: CircularProgressIndicator())],
-
+    loading: () => [const SizedBox(width: 40, child: CircularProgressIndicator())],
     error: (e, _) => [Text("Error: $e")],
   );
 });

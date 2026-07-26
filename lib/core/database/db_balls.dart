@@ -24,7 +24,7 @@ class DBBalls {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 8,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -66,6 +66,27 @@ class DBBalls {
       await db.execute('ALTER TABLE matches ADD COLUMN inn2_non_striker_id INTEGER');
       await db.execute('ALTER TABLE matches ADD COLUMN inn2_bowler_id INTEGER');
     }
+    if (oldVersion < 5) {
+      await db.execute('ALTER TABLE $tableName ADD COLUMN out_batsman_id INTEGER');
+      await db.execute('ALTER TABLE $tableName ADD COLUMN new_batsman_id INTEGER');
+      await db.execute('ALTER TABLE $tableName ADD COLUMN new_batsman_is_striker INTEGER');
+    }
+    if (oldVersion < 6) {
+      await db.execute('ALTER TABLE $tableName ADD COLUMN fielder_name TEXT');
+    }
+    if (oldVersion < 7) {
+      await db.execute('ALTER TABLE matches ADD COLUMN innings_break_pending INTEGER DEFAULT 0');
+    }
+    if (oldVersion < 8) {
+      await db.execute('''
+      CREATE TABLE IF NOT EXISTS teams(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE
+      )
+      ''');
+      await db.execute('ALTER TABLE matches ADD COLUMN host_team_id INTEGER');
+      await db.execute('ALTER TABLE matches ADD COLUMN visitor_team_id INTEGER');
+    }
   }
 
   Future _createDB(Database db, int version) async {
@@ -83,7 +104,18 @@ class DBBalls {
       is_leg_bye INTEGER DEFAULT 0,
       wicket_type TEXT,
       batsman_id INTEGER,
-      bowler_id INTEGER
+      bowler_id INTEGER,
+      out_batsman_id INTEGER,
+      new_batsman_id INTEGER,
+      new_batsman_is_striker INTEGER,
+      fielder_name TEXT
+    )
+    ''');
+
+    await db.execute('''
+    CREATE TABLE teams(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE
     )
     ''');
 
@@ -100,6 +132,8 @@ class DBBalls {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       host_team TEXT NOT NULL,
       visitor_team TEXT NOT NULL,
+      host_team_id INTEGER,
+      visitor_team_id INTEGER,
       match_type TEXT,
       overs INTEGER,
       players_per_side INTEGER,
@@ -114,6 +148,7 @@ class DBBalls {
       inn2_striker_id INTEGER,
       inn2_non_striker_id INTEGER,
       inn2_bowler_id INTEGER,
+      innings_break_pending INTEGER DEFAULT 0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     ''');
@@ -251,9 +286,11 @@ class DBBalls {
          ...match,
          't1_runs': t1Runs,
          't1_wickets': t1Wickets,
+         't1_balls': t1Balls,
          't1_overs': '${t1Balls ~/ 6}.${t1Balls % 6}',
          't2_runs': t2Runs,
          't2_wickets': t2Wickets,
+         't2_balls': t2Balls,
          't2_overs': '${t2Balls ~/ 6}.${t2Balls % 6}',
       });
     }
@@ -291,5 +328,47 @@ class DBBalls {
       whereArgs: [name.toLowerCase(), teamId],
     );
     return result.isNotEmpty;
+  }
+
+  /// ---------------- TEAM MANAGEMENT ----------------
+
+  /// GET OR ADD TEAM AND RETURN UNIQUE ID
+  Future<int> getOrAddTeam(String name) async {
+    final db = await instance.database;
+    final trimmedName = name.trim();
+    final result = await db.query(
+      'teams',
+      where: "LOWER(name) = ?",
+      whereArgs: [trimmedName.toLowerCase()],
+    );
+
+    if (result.isNotEmpty) {
+      return result.first['id'] as int;
+    } else {
+      return await db.insert('teams', {
+        'name': trimmedName,
+      });
+    }
+  }
+
+  /// GET TEAM BY ID
+  Future<Map<String, dynamic>?> getTeam(int teamId) async {
+    final db = await instance.database;
+    final maps = await db.query(
+      'teams',
+      where: 'id = ?',
+      whereArgs: [teamId],
+    );
+    if (maps.isNotEmpty) {
+      return maps.first;
+    } else {
+      return null;
+    }
+  }
+
+  /// GET ALL TEAMS
+  Future<List<Map<String, dynamic>>> getAllTeams() async {
+    final db = await instance.database;
+    return await db.query('teams', orderBy: 'name ASC');
   }
 }

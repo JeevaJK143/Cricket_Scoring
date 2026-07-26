@@ -170,14 +170,21 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
   }
 
   Future<void> _startMatch() async {
+    final hostTeamName = _teamAController.text.trim();
+    final visitorTeamName = _teamBController.text.trim();
+
+    // 1. First add the teams and get their unique IDs
+    final hostTeamId = await DBBalls.instance.getOrAddTeam(hostTeamName);
+    final visitorTeamId = await DBBalls.instance.getOrAddTeam(visitorTeamName);
+
     // Determine Team IDs and Roles
     bool hostBatting =
         (tossWinner == "Host" && electedTo == "Bat") ||
         (tossWinner == "Visitor" && electedTo == "Bowl");
-    int batTeamId = hostBatting ? 1 : 2;
-    int bowlTeamId = hostBatting ? 2 : 1;
+    int batTeamId = hostBatting ? hostTeamId : visitorTeamId;
+    int bowlTeamId = hostBatting ? visitorTeamId : hostTeamId;
 
-    // Insert Initial Players
+    // 2. Insert Initial Players using unique team IDs
     String strikerName =
         _strikerController.text.isNotEmpty
             ? _strikerController.text
@@ -193,10 +200,12 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
     final nsId = await DBBalls.instance.insertPlayer(nonStrikerName, batTeamId);
     final bId = await DBBalls.instance.insertPlayer(bowlerName, bowlTeamId);
 
-    // 1. Prepare Match Data
+    // 3. Prepare Match Data
     final matchData = {
-      'host_team': _teamAController.text,
-      'visitor_team': _teamBController.text,
+      'host_team': hostTeamName,
+      'visitor_team': visitorTeamName,
+      'host_team_id': hostTeamId,
+      'visitor_team_id': visitorTeamId,
       'match_type': matchType,
       'overs': overs,
       'players_per_side': playersPerSide,

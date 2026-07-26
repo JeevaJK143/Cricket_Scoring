@@ -18,9 +18,11 @@ class PlayerStatsCard extends ConsumerWidget {
         final b1 = players.batsman1;
         final b2 = players.batsman2;
 
-        final b1Stats = state.batsmanStats[b1.id]!;
-        final b2Stats = state.batsmanStats[b2.id]!;
-        final bowlerStats = state.bowlerStats[state.currentBowler.id]!;
+        final emptyBat = {'runs': 0, 'balls': 0, 'fours': 0, 'sixes': 0};
+        final emptyBowl = {'overs': 0, 'ballsInOver': 0, 'maidens': 0, 'runs': 0, 'wickets': 0};
+        final b1Stats = (b1.id != null ? state.batsmanStats[b1.id] : null) ?? emptyBat;
+        final b2Stats = (b2.id != null ? state.batsmanStats[b2.id] : null) ?? emptyBat;
+        final bowlerStats = (state.currentBowler.id != null ? state.bowlerStats[state.currentBowler.id] : null) ?? emptyBowl;
 
         double b1Sr = b1Stats['balls'] > 0 ? (b1Stats['runs'] / b1Stats['balls']) * 100 : 0.0;
         double b2Sr = b2Stats['balls'] > 0 ? (b2Stats['runs'] / b2Stats['balls']) * 100 : 0.0;
@@ -66,8 +68,38 @@ class PlayerStatsCard extends ConsumerWidget {
                 ],
               ),
               
-              const SizedBox(height: 20),
-              
+              const SizedBox(height: 8),
+
+              // Partnership bar
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.people_alt_outlined, size: 13, color: Colors.white24),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Partnership  ${state.currentPartnership['runs']}',
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '  (${state.currentPartnership['balls']} balls)',
+                      style: const TextStyle(color: Colors.white30, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
               // Bowler Header
               _buildSectionHeader(Icons.sports_baseball, 'Bowler'),
               const SizedBox(height: 12),

@@ -14,6 +14,10 @@ class Ball {
   final String? wicketType;
   final int? batsmanId;
   final int? bowlerId;
+  final int? outBatsmanId;
+  final int? newBatsmanId;
+  final bool? newBatsmanIsStriker;
+  final String? fielderName;
 
   Ball({
     this.id,
@@ -29,6 +33,10 @@ class Ball {
     this.wicketType,
     this.batsmanId,
     this.bowlerId,
+    this.outBatsmanId,
+    this.newBatsmanId,
+    this.newBatsmanIsStriker,
+    this.fielderName,
   });
 
   Map<String, dynamic> toMap() {
@@ -46,6 +54,10 @@ class Ball {
       'wicket_type': wicketType,
       'batsman_id': batsmanId,
       'bowler_id': bowlerId,
+      'out_batsman_id': outBatsmanId,
+      'new_batsman_id': newBatsmanId,
+      'new_batsman_is_striker': newBatsmanIsStriker == null ? null : (newBatsmanIsStriker! ? 1 : 0),
+      'fielder_name': fielderName,
     };
   }
 
@@ -64,6 +76,10 @@ class Ball {
       wicketType: map['wicket_type'],
       batsmanId: map['batsman_id'],
       bowlerId: map['bowler_id'],
+      outBatsmanId: map['out_batsman_id'],
+      newBatsmanId: map['new_batsman_id'],
+      newBatsmanIsStriker: map['new_batsman_is_striker'] == null ? null : map['new_batsman_is_striker'] == 1,
+      fielderName: map['fielder_name'] as String?,
     );
   }
 }

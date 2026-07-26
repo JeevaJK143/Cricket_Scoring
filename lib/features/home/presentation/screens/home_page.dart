@@ -151,12 +151,59 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
+  String? _computeResult(Map<String, dynamic> match) {
+    final oversLimit = match['overs'] as int? ?? 20;
+    final playersLimit = match['players_per_side'] as int? ?? 11;
+    final lastManStands = (match['last_man_stands'] as int? ?? 0) == 1;
+    final wicketLimit = lastManStands ? playersLimit : playersLimit - 1;
+
+    final t1Runs = match['t1_runs'] as int? ?? 0;
+    final t1Wickets = match['t1_wickets'] as int? ?? 0;
+    final t1Balls = match['t1_balls'] as int? ?? 0;
+    final t2Runs = match['t2_runs'] as int? ?? 0;
+    final t2Wickets = match['t2_wickets'] as int? ?? 0;
+    final t2Balls = match['t2_balls'] as int? ?? 0;
+
+    final bool hostBatFirst =
+        (match['toss_winner'] == 'Host' && match['elected_to'] == 'Bat') ||
+        (match['toss_winner'] == 'Visitor' && match['elected_to'] == 'Bowl');
+    final t1Name = hostBatFirst ? (match['host_team'] as String) : (match['visitor_team'] as String);
+    final t2Name = hostBatFirst ? (match['visitor_team'] as String) : (match['host_team'] as String);
+
+    final inn1Done = t1Balls >= oversLimit * 6 || t1Wickets >= wicketLimit;
+    final inn2Started = t2Balls > 0 || t2Wickets > 0;
+    final inn2Done = t2Balls >= oversLimit * 6 || t2Wickets >= wicketLimit;
+    final chased = t2Runs >= t1Runs + 1;
+
+    if (!inn2Started) return inn1Done ? 'Inn 2 pending' : null;
+    if (!inn2Done && !chased) return null; // in progress
+
+    if (chased) {
+      final wkts = wicketLimit - t2Wickets;
+      return '$t2Name won by $wkts wkt${wkts != 1 ? "s" : ""}';
+    }
+    final diff = t1Runs - t2Runs;
+    if (diff == 0) return 'Match Tied';
+    return '$t1Name won by $diff run${diff != 1 ? "s" : ""}';
+  }
+
   Widget _buildRecentMatchCard(Map<String, dynamic> match) {
     final int matchId = match['id'];
-    // For simplicity, we fetch the match state from provider indirectly or just show basic info
-    // A better way would be a specialized provider that fetches summary for each match
-    // For now, I'll just show team names and date as per the image
-    
+    final bool hostBatFirst =
+        (match['toss_winner'] == 'Host' && match['elected_to'] == 'Bat') ||
+        (match['toss_winner'] == 'Visitor' && match['elected_to'] == 'Bowl');
+    final t1Name = hostBatFirst ? match['host_team'] as String : match['visitor_team'] as String;
+    final t2Name = hostBatFirst ? match['visitor_team'] as String : match['host_team'] as String;
+    final t1Runs = match['t1_runs'] as int? ?? 0;
+    final t1Wkts = match['t1_wickets'] as int? ?? 0;
+    final t1Ov = match['t1_overs'] as String? ?? '0.0';
+    final t2Runs = match['t2_runs'] as int? ?? 0;
+    final t2Wkts = match['t2_wickets'] as int? ?? 0;
+    final t2Ov = match['t2_overs'] as String? ?? '0.0';
+    final result = _computeResult(match);
+    final bool matchDone = result != null && !result.contains('pending');
+    final bool inProgress = result == null;
+
     return GestureDetector(
       onTap: () => context.push('/match', extra: matchId),
       child: Container(
@@ -164,38 +211,60 @@ class _HomePageState extends ConsumerState<HomePage> {
         decoration: BoxDecoration(
           color: const Color(0xFF1B222E),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white10),
+          border: Border.all(color: matchDone ? Colors.white12 : Colors.blueAccent.withValues(alpha: 0.3)),
         ),
         child: Column(
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildMatchTeamInfo(
-                  match['host_team'], 
-                  "${match['t1_runs'] ?? 0}/${match['t1_wickets'] ?? 0}", 
-                  "${match['t1_overs'] ?? '0.0'} ov", 
-                  const Color(0xFFFF5722)
+                Expanded(child: _buildMatchTeamInfo(t1Name, '$t1Runs/$t1Wkts', '$t1Ov ov', const Color(0xFFFF5722))),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Column(children: [
+                    const Text('VS', style: TextStyle(color: Colors.white38, fontWeight: FontWeight.bold, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    if (inProgress)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(color: Colors.blueAccent.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
+                        child: const Text('LIVE', style: TextStyle(color: Colors.blueAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                      ),
+                  ]),
                 ),
-                const Text("VS", style: TextStyle(color: Colors.white38, fontWeight: FontWeight.bold)),
-                _buildMatchTeamInfo(
-                  match['visitor_team'], 
-                  "${match['t2_runs'] ?? 0}/${match['t2_wickets'] ?? 0}", 
-                  "${match['t2_overs'] ?? '0.0'} ov", 
-                  const Color(0xFFCE93D8)
-                ),
+                Expanded(child: _buildMatchTeamInfo(t2Name, '$t2Runs/$t2Wkts', '$t2Ov ov', const Color(0xFFCE93D8))),
               ],
             ),
-            const Divider(color: Colors.white10, height: 24),
+            const Divider(color: Colors.white10, height: 20),
             Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Icon(Icons.calendar_today, size: 12, color: Colors.white38),
-                const SizedBox(width: 6),
-                Text(
-                  match['created_at'].toString().split(' ')[0],
-                  style: const TextStyle(color: Colors.white38, fontSize: 12),
-                ),
+                // Date
+                Row(children: [
+                  const Icon(Icons.calendar_today, size: 11, color: Colors.white24),
+                  const SizedBox(width: 5),
+                  Text(match['created_at'].toString().split(' ')[0], style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                ]),
+                // Result
+                if (result != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: matchDone
+                          ? (result.contains('Tied') ? Colors.orangeAccent.withValues(alpha: 0.15) : Colors.greenAccent.withValues(alpha: 0.12))
+                          : Colors.white.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      result,
+                      style: TextStyle(
+                        color: matchDone
+                            ? (result.contains('Tied') ? Colors.orangeAccent : Colors.greenAccent)
+                            : Colors.white38,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],

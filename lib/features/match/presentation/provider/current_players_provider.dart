@@ -87,6 +87,18 @@ class CurrentPlayersNotifier extends StateNotifier<CurrentMatchPlayers> {
   }) {
     final allPlayers = [...team1Players, ...team2Players];
 
+    int? t1Id = team1Players.isNotEmpty ? team1Players.first.teamId : null;
+    int? t2Id = team2Players.isNotEmpty ? team2Players.first.teamId : null;
+
+    int getOpponentTeamId(int teamId) {
+      if (teamId == t1Id && t2Id != null) return t2Id;
+      if (teamId == t2Id && t1Id != null) return t1Id;
+      for (var p in allPlayers) {
+        if (p.teamId != null && p.teamId != teamId) return p.teamId!;
+      }
+      return teamId == 1 ? 2 : 1;
+    }
+
     Player findPlayer(int? id, String defaultName, int defaultTeamId) {
       if (id == null) return Player(name: defaultName, teamId: defaultTeamId);
       return allPlayers.firstWhere(
@@ -95,25 +107,26 @@ class CurrentPlayersNotifier extends StateNotifier<CurrentMatchPlayers> {
       );
     }
 
-    Player b1 = findPlayer(inn1StrikerId, 'Striker', 1);
-    Player b2 = findPlayer(inn1NonStrikerId, 'Non-Striker', 1);
-    Player bowler = findPlayer(inn1BowlerId, 'Bowler', 2);
+    Player b1 = findPlayer(inn1StrikerId, 'Striker', t1Id ?? 1);
+    Player b2 = findPlayer(inn1NonStrikerId, 'Non-Striker', t1Id ?? 1);
+    Player bowler = findPlayer(inn1BowlerId, 'Bowler', t2Id ?? 2);
     bool isStriker1 = true;
 
-    final int inn1BatTeamId = b1.teamId ?? 1;
+    final int inn1BatTeamId = b1.teamId ?? (t1Id ?? 1);
+    final int inn2BatTeamId = getOpponentTeamId(inn1BatTeamId);
     int currentInnings = 1;
     int ballsInOver = 0;
 
     for (var ball in balls) {
       final ballBat = allPlayers.firstWhere(
         (p) => p.id == ball.batsmanId,
-        orElse: () => Player(id: ball.batsmanId, name: 'Unknown', teamId: currentInnings == 1 ? inn1BatTeamId : (3 - inn1BatTeamId)),
+        orElse: () => Player(id: ball.batsmanId, name: 'Unknown', teamId: currentInnings == 1 ? inn1BatTeamId : inn2BatTeamId),
       );
 
       if (currentInnings == 1 && ballBat.teamId != inn1BatTeamId) {
         currentInnings = 2;
-        b1 = findPlayer(inn2StrikerId, 'Striker', 3 - inn1BatTeamId);
-        b2 = findPlayer(inn2NonStrikerId, 'Non-Striker', 3 - inn1BatTeamId);
+        b1 = findPlayer(inn2StrikerId, 'Striker', inn2BatTeamId);
+        b2 = findPlayer(inn2NonStrikerId, 'Non-Striker', inn2BatTeamId);
         bowler = findPlayer(inn2BowlerId, 'Bowler', inn1BatTeamId);
         isStriker1 = true;
         ballsInOver = 0;
@@ -130,12 +143,43 @@ class CurrentPlayersNotifier extends StateNotifier<CurrentMatchPlayers> {
 
       bowler = currentBowl;
 
-      // Handle new batsman arriving (wicket scenario)
-      if (currentBat.id != b1.id && currentBat.id != b2.id) {
-        if (isStriker1) {
-          b1 = currentBat;
-        } else {
-          b2 = currentBat;
+      if (ball.isWicket && ball.outBatsmanId != null) {
+        // Direct replacement using stored wicket data (new balls)
+        if (ball.newBatsmanId != null) {
+          final newBat = allPlayers.firstWhere(
+            (p) => p.id == ball.newBatsmanId,
+            orElse: () => Player(
+              id: ball.newBatsmanId,
+              name: 'Unknown',
+              teamId: currentInnings == 1 ? inn1BatTeamId : inn2BatTeamId,
+            ),
+          );
+          if (b1.id == ball.outBatsmanId) {
+            b1 = newBat;
+            if (ball.newBatsmanIsStriker != null) {
+              bool newBatIsStriker = isStriker1;
+              if (newBatIsStriker != ball.newBatsmanIsStriker!) {
+                isStriker1 = !isStriker1;
+              }
+            }
+          } else if (b2.id == ball.outBatsmanId) {
+            b2 = newBat;
+            if (ball.newBatsmanIsStriker != null) {
+              bool newBatIsStriker = !isStriker1;
+              if (newBatIsStriker != ball.newBatsmanIsStriker!) {
+                isStriker1 = !isStriker1;
+              }
+            }
+          }
+        }
+      } else if (!ball.isWicket) {
+        // Backward compat: infer new batsman from unknown batsmanId (old balls)
+        if (currentBat.id != b1.id && currentBat.id != b2.id) {
+          if (isStriker1) {
+            b1 = currentBat;
+          } else {
+            b2 = currentBat;
+          }
         }
       }
 
@@ -146,13 +190,22 @@ class CurrentPlayersNotifier extends StateNotifier<CurrentMatchPlayers> {
         }
       }
 
-      if (!ball.isWicket && ball.runs % 2 != 0) {
+      if (!ball.isWide && ball.runs % 2 != 0) {
         isStriker1 = !isStriker1;
       }
 
       if (ballsInOver == 0 && (!ball.isWide && !ball.isNoBall)) {
         isStriker1 = !isStriker1;
       }
+    }
+
+    // Inn2 was configured but no inn2 balls have been bowled yet.
+    // The loop never triggered the transition, so apply the inn2 seed now.
+    if (currentInnings == 1 && inn2StrikerId != null) {
+      b1 = findPlayer(inn2StrikerId, 'Striker', inn2BatTeamId);
+      b2 = findPlayer(inn2NonStrikerId, 'Non-Striker', inn2BatTeamId);
+      bowler = findPlayer(inn2BowlerId, 'Bowler', inn1BatTeamId);
+      isStriker1 = true;
     }
 
     state = CurrentMatchPlayers(

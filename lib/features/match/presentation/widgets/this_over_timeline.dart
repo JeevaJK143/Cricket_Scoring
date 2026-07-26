@@ -12,52 +12,96 @@ class ThisOverTimeline extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ballsAsync = ref.watch(ballsProvider(matchId));
-    final matchStateAsync = ref.watch(matchStateProvider(matchId));
+    final configAsync = ref.watch(matchConfigProvider(matchId));
 
-    return matchStateAsync.when(
-      data: (state) {
-        return ballsAsync.when(
-          data: (balls) {
-            // Simplified: show balls from the latest over in the match.
-            final latestOver = balls.isNotEmpty ? balls.last.overNumber : 0;
-            final thisOverBalls = balls.where((b) => b.overNumber == latestOver).toList();
+    return ballsAsync.when(
+      data: (balls) {
+        final config = configAsync.value ?? {};
+        final wideRun = config['wide_run'] as int? ?? 1;
+        final noBallRun = config['no_ball_run'] as int? ?? 1;
 
-            return Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                color: Colors.transparent,
-              ),
-              child: Row(
+        final latestOver = balls.isNotEmpty ? balls.last.overNumber : 0;
+        final thisOverBalls =
+            balls.where((b) => b.overNumber == latestOver).toList();
+
+        int overRuns = 0;
+        int overWickets = 0;
+        for (final b in thisOverBalls) {
+          int r = b.runs;
+          if (b.isWide) r += wideRun;
+          if (b.isNoBall) r += noBallRun;
+          overRuns += r;
+          if (b.isWicket) overWickets++;
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'This Over',
+                    'Over ${latestOver + 1}',
                     style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: thisOverBalls.map((ball) => BallWidget(ball: ball)).toList(),
+                  if (thisOverBalls.isNotEmpty)
+                    RichText(
+                      text: TextSpan(
+                        style: const TextStyle(fontSize: 12),
+                        children: [
+                          TextSpan(
+                            text: '$overRuns',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const TextSpan(
+                            text: ' runs',
+                            style: TextStyle(color: Colors.white38),
+                          ),
+                          if (overWickets > 0)
+                            TextSpan(
+                              text:
+                                  '  •  $overWickets wkt${overWickets > 1 ? "s" : ""}',
+                              style: const TextStyle(
+                                color: Colors.redAccent,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  ),
                 ],
               ),
-            );
-          },
-          loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: thisOverBalls.isEmpty
+                      ? [
+                          Text(
+                            '–  No balls yet',
+                            style: TextStyle(color: Colors.white24, fontSize: 13),
+                          )
+                        ]
+                      : thisOverBalls
+                          .map((b) => BallWidget(ball: b))
+                          .toList(),
+                ),
+              ),
+            ],
+          ),
         );
       },
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
     );
   }
-
 }
