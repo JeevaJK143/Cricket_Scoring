@@ -68,8 +68,8 @@ class _MatchPageState extends ConsumerState<MatchPage> {
 
     final t1 = await DBBalls.instance.getPlayersByTeam(hTeamId);
     final t2 = await DBBalls.instance.getPlayersByTeam(vTeamId);
-    final list1 = t1.map((e) => Player.fromMap(e)).toList();
-    final list2 = t2.map((e) => Player.fromMap(e)).toList();
+    final list1 = t1.map((e) => Player.fromMap(e as Map<String, dynamic>)).toList();
+    final list2 = t2.map((e) => Player.fromMap(e as Map<String, dynamic>)).toList();
     final allPlayers = [...list1, ...list2];
 
     final balls = await DBBalls.instance.getBallsByMatch(widget.matchId);
@@ -178,7 +178,7 @@ class _MatchPageState extends ConsumerState<MatchPage> {
                       );
                     return;
                   }
-                  await DBBalls.instance.insertPlayer(name, teamId);
+                  await DBBalls.instance.insertPlayerByName(name, teamId);
                   await _loadPlayers();
                   if (context.mounted) Navigator.pop(context);
                 },
@@ -1819,8 +1819,8 @@ class _MatchPageState extends ConsumerState<MatchPage> {
     final t2 = await DBBalls.instance.getPlayersByTeam(visitorTeamId);
     if (mounted) {
       setState(() {
-        team1Players = t1.map((e) => Player.fromMap(e)).toList();
-        team2Players = t2.map((e) => Player.fromMap(e)).toList();
+        team1Players = t1.map((e) => Player.fromMap(e as Map<String, dynamic>)).toList();
+        team2Players = t2.map((e) => Player.fromMap(e as Map<String, dynamic>)).toList();
       });
     }
   }
@@ -1835,7 +1835,7 @@ class _MatchPageState extends ConsumerState<MatchPage> {
     if (existing.isNotEmpty) {
       return existing.first['id'] as int;
     } else {
-      return await DBBalls.instance.insertPlayer(name.trim(), teamId);
+      return await DBBalls.instance.insertPlayerByName(name.trim(), teamId);
     }
   }
 

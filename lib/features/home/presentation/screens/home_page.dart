@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/utils/colors.dart';
 import '../provider/match_history_provider.dart';
+import '../../../tournament/presentation/screens/tournament_list_page.dart';
+import '../../../tournament/presentation/screens/global_search_page.dart';
+import '../../../tournament/presentation/screens/settings_page.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -43,7 +46,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: "Organize multiple teams, groups, and championship finals.",
                 icon: Icons.emoji_events,
                 image: "assets/images/tournament.png",
-                onTap: () {}, // Planned
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const TournamentListPage()),
+                  );
+                },
               ),
               const SizedBox(height: 32),
               const Text(
@@ -90,14 +98,17 @@ class _HomePageState extends ConsumerState<HomePage> {
           style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
         ),
         const Spacer(),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text("Jeeva", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            Text("Member", style: TextStyle(color: Colors.white54, fontSize: 10)),
-          ],
+        IconButton(
+          icon: const Icon(Icons.search, color: Colors.white70),
+          tooltip: 'Search',
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GlobalSearchPage())),
         ),
-        const SizedBox(width: 12),
+        IconButton(
+          icon: const Icon(Icons.settings_outlined, color: Colors.white70),
+          tooltip: 'Settings',
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage())),
+        ),
+        const SizedBox(width: 4),
         const CircleAvatar(
           radius: 20,
           backgroundColor: Color(0xFF2E4172),

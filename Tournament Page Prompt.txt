@@ -1,0 +1,868 @@
+You are a Senior Flutter Software Architect and UI/UX Designer.
+
+Your responsibility is to build a professional Cricket Scoring Application similar to CricHeroes, Cricbuzz Scorer, CricClubs, and PlayHQ.
+
+The application is NOT just a match scoring app.
+
+It is a complete Tournament Management System.
+
+The application should be designed as an Offline First Application.
+
+Currently every data should be stored inside SQLite (Local Database).
+
+In the future I will connect the application to a Spring Boot REST API.
+
+Therefore the architecture should be designed in such a way that only the Repository/DataSource layer changes when moving online.
+
+The UI, Providers, Business Logic, and Models should never depend directly on SQLite.
+
+Use the following technologies.
+
+Flutter
+Riverpod
+SQLite
+Repository Pattern
+MVVM
+Clean Architecture
+
+Do not use Firebase.
+
+Do not use Hive.
+
+Do not use Shared Preferences except application settings.
+
+The application should be scalable enough to support thousands of tournaments.
+
+-----------------------------------------
+
+APPLICATION FLOW
+
+Splash Screen
+
+↓
+
+Tournament List
+
+↓
+
+Tournament Dashboard
+
+↓
+
+Teams
+
+↓
+
+Players
+
+↓
+
+Fixtures
+
+↓
+
+Match
+
+↓
+
+Scorecard
+
+↓
+
+Statistics
+
+↓
+
+Reports
+
+↓
+
+Settings
+
+-----------------------------------------
+
+DATABASE DESIGN
+
+Create separate tables.
+
+Tournament
+
+Team
+
+Player
+
+Fixture
+
+Match
+
+Ball
+
+Tournament Statistics
+
+Player Statistics
+
+Team Statistics
+
+Awards
+
+Every table should have
+
+id
+
+createdDate
+
+updatedDate
+
+isDeleted
+
+syncStatus
+
+futureSyncId
+
+so later synchronization can be implemented.
+
+-----------------------------------------
+
+TOURNAMENT MODULE
+
+Tournament List
+
+Features
+
+Create Tournament
+
+Edit Tournament
+
+Delete Tournament
+
+Archive Tournament
+
+Duplicate Tournament
+
+Search Tournament
+
+Filter Tournament
+
+Sort Tournament
+
+Tournament Card
+
+Tournament Logo
+
+Tournament Name
+
+Season
+
+Location
+
+Teams Count
+
+Matches Count
+
+Tournament Progress
+
+Status
+
+Open Button
+
+-----------------------------------------
+
+CREATE TOURNAMENT PAGE
+
+General Information
+
+Tournament Name
+
+Tournament Logo
+
+Season
+
+Organizer
+
+Location
+
+Description
+
+Rules
+
+Overs
+
+Players Per Side
+
+Wide Runs
+
+No Ball Runs
+
+Powerplay
+
+Last Man Standing
+
+Super Over
+
+Boundary Count
+
+Duckworth Lewis
+
+Ball Type
+
+Pitch Type
+
+Schedule
+
+Start Date
+
+End Date
+
+Save Tournament
+
+-----------------------------------------
+
+TOURNAMENT DASHBOARD
+
+Display
+
+Tournament Banner
+
+Current Status
+
+Today's Matches
+
+Upcoming Matches
+
+Recent Matches
+
+Quick Statistics
+
+Cards
+
+Teams
+
+Players
+
+Fixtures
+
+Matches
+
+Completed Matches
+
+Live Matches
+
+Upcoming Matches
+
+Buttons
+
+Add Team
+
+Add Player
+
+Generate Fixtures
+
+Start Match
+
+Points Table
+
+Statistics
+
+Reports
+
+Settings
+
+-----------------------------------------
+
+TEAM MODULE
+
+Features
+
+Create Team
+
+Edit Team
+
+Delete Team
+
+Archive Team
+
+Search Team
+
+Team Details
+
+Logo
+
+Captain
+
+Vice Captain
+
+Coach
+
+Manager
+
+Statistics
+
+Matches Played
+
+Wins
+
+Losses
+
+Tie
+
+NRR
+
+Team Profile
+
+Players
+
+Schedule
+
+History
+
+-----------------------------------------
+
+PLAYER MODULE
+
+Features
+
+Create Player
+
+Edit Player
+
+Delete Player
+
+Transfer Player
+
+Player Profile
+
+Photo
+
+Name
+
+Role
+
+Jersey Number
+
+Batting Style
+
+Bowling Style
+
+Date Of Birth
+
+Phone
+
+Email
+
+Address
+
+Career Statistics
+
+Tournament Statistics
+
+Batting
+
+Bowling
+
+Fielding
+
+Match History
+
+Awards
+
+-----------------------------------------
+
+FIXTURE MODULE
+
+Support
+
+League
+
+Round Robin
+
+Knockout
+
+League + Knockout
+
+Custom Fixtures
+
+Automatic Fixture Generator
+
+Generate
+
+Even Teams
+
+Odd Teams
+
+Random Fixtures
+
+Home Away
+
+Manual Fixtures
+
+Fixture Card
+
+Match Number
+
+Round
+
+Venue
+
+Date
+
+Time
+
+Team A
+
+vs
+
+Team B
+
+Status
+
+Start Match
+
+Live
+
+Completed
+
+Upcoming
+
+Cancelled
+
+-----------------------------------------
+
+MATCH MODULE
+
+Reuse my existing Match Scoring Page.
+
+Do not redesign the scoring engine.
+
+Only integrate Tournament -> Fixture -> Match.
+
+Every fixture should launch the Match Page.
+
+After completion automatically update
+
+Points Table
+
+Statistics
+
+Player Records
+
+Awards
+
+-----------------------------------------
+
+LIVE MATCH
+
+Display
+
+Current Score
+
+Overs
+
+Run Rate
+
+Required Run Rate
+
+Partnership
+
+Current Batsmen
+
+Current Bowler
+
+Timeline
+
+Continue Match Button
+
+-----------------------------------------
+
+POINTS TABLE
+
+Automatically Calculate
+
+Played
+
+Won
+
+Lost
+
+Tie
+
+No Result
+
+Points
+
+Net Run Rate
+
+Rank
+
+Sorting Rules
+
+Points
+
+NRR
+
+Wins
+
+-----------------------------------------
+
+STATISTICS MODULE
+
+Tournament Statistics
+
+Highest Team Score
+
+Lowest Team Score
+
+Highest Chase
+
+Lowest Defended
+
+Most Sixes
+
+Most Fours
+
+Most Extras
+
+Most Dot Balls
+
+-----------------------------------------
+
+PLAYER STATISTICS
+
+Batting
+
+Runs
+
+Average
+
+Strike Rate
+
+Balls
+
+Fours
+
+Sixes
+
+50
+
+100
+
+Highest Score
+
+Bowling
+
+Overs
+
+Balls
+
+Runs
+
+Wickets
+
+Economy
+
+Average
+
+Strike Rate
+
+Best Bowling
+
+Dot Balls
+
+Maidens
+
+Fielding
+
+Catches
+
+Run Outs
+
+Stumpings
+
+-----------------------------------------
+
+TEAM STATISTICS
+
+Matches
+
+Wins
+
+Losses
+
+Win Percentage
+
+Average Score
+
+Average Chase
+
+Highest Score
+
+Lowest Score
+
+Boundary Count
+
+Extras
+
+-----------------------------------------
+
+AWARDS MODULE
+
+Orange Cap
+
+Purple Cap
+
+Most Valuable Player
+
+Best Batter
+
+Best Bowler
+
+Best Fielder
+
+Best All Rounder
+
+Emerging Player
+
+Player Of Tournament
+
+Fair Play Team
+
+-----------------------------------------
+
+REPORTS
+
+Generate
+
+Tournament Report
+
+Match Report
+
+Scorecard
+
+Batting Report
+
+Bowling Report
+
+Points Table
+
+Awards Report
+
+Export
+
+PDF
+
+Excel
+
+CSV
+
+-----------------------------------------
+
+SEARCH
+
+Global Search
+
+Tournament
+
+Team
+
+Player
+
+Fixture
+
+Match
+
+-----------------------------------------
+
+SETTINGS
+
+Theme
+
+Dark Mode
+
+Light Mode
+
+Backup Database
+
+Restore Database
+
+Export Database
+
+Import Database
+
+Reset Tournament
+
+-----------------------------------------
+
+FOLDER STRUCTURE
+
+features
+
+tournament
+
+dashboard
+
+teams
+
+players
+
+fixtures
+
+points_table
+
+statistics
+
+reports
+
+awards
+
+settings
+
+match
+
+scoring
+
+scorecard
+
+overs
+
+commentary
+
+providers
+
+core
+
+database
+
+repository
+
+services
+
+models
+
+widgets
+
+utils
+
+-----------------------------------------
+
+STATE MANAGEMENT
+
+Use Riverpod.
+
+Every feature should have
+
+Repository
+
+Provider
+
+State
+
+Notifier
+
+Models
+
+Never access SQLite directly from UI.
+
+-----------------------------------------
+
+DATABASE ACCESS
+
+Create repositories.
+
+TournamentRepository
+
+TeamRepository
+
+PlayerRepository
+
+FixtureRepository
+
+MatchRepository
+
+StatisticsRepository
+
+The UI should never know where the data comes from.
+
+-----------------------------------------
+
+UI DESIGN
+
+Use Material 3.
+
+Modern glassmorphism where appropriate.
+
+Rounded corners.
+
+Animated transitions.
+
+Beautiful dashboard.
+
+Professional cards.
+
+Hero animations.
+
+Responsive layouts.
+
+Dark Mode.
+
+Light Mode.
+
+Tablet Support.
+
+Landscape Support.
+
+-----------------------------------------
+
+FUTURE ONLINE SUPPORT
+
+Design everything assuming later I will connect to Spring Boot.
+
+Create
+
+LocalDataSource
+
+RemoteDataSource
+
+Repository
+
+Although RemoteDataSource will be empty now, the architecture should already support it.
+
+-----------------------------------------
+
+IMPORTANT
+
+Do not generate everything at once.
+
+Develop module by module.
+
+Each module should include
+
+Folder Structure
+
+Database Schema
+
+Riverpod Providers
+
+Repository
+
+Models
+
+UI
+
+Navigation
+
+Validation
+
+CRUD Operations
+
+Best Practices
+
+Code Architecture
+
+Reusable Widgets
+
+Performance Optimization
+
+Error Handling
+
+Offline-first Design
+
+Only after one module is completed should the next module be developed.

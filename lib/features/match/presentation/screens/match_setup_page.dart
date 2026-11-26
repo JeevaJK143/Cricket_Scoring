@@ -7,9 +7,22 @@ import '../../../../core/utils/colors.dart';
 import '../../data/models/player_model.dart';
 import '../provider/current_players_provider.dart';
 import '../../../home/presentation/provider/match_history_provider.dart';
+import '../../../tournament/data/models/fixture_model.dart';
+import '../../../tournament/presentation/providers/fixture_list_provider.dart';
 
 class MatchSetupPage extends ConsumerStatefulWidget {
-  const MatchSetupPage({super.key});
+  final int? tournamentId;
+  final Fixture? presetFixture;
+  final String? presetTeamAName;
+  final String? presetTeamBName;
+
+  const MatchSetupPage({
+    super.key,
+    this.tournamentId,
+    this.presetFixture,
+    this.presetTeamAName,
+    this.presetTeamBName,
+  });
 
   @override
   ConsumerState<MatchSetupPage> createState() => _MatchSetupPageState();
@@ -69,7 +82,11 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
     super.initState();
     _oversController.text = overs.toString();
     _playersController.text = playersPerSide.toString();
+    if (widget.presetTeamAName != null) _teamAController.text = widget.presetTeamAName!;
+    if (widget.presetTeamBName != null) _teamBController.text = widget.presetTeamBName!;
   }
+
+  bool get _isFixtureMatch => widget.presetFixture != null;
 
   @override
   void dispose() {
@@ -173,9 +190,17 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
     final hostTeamName = _teamAController.text.trim();
     final visitorTeamName = _teamBController.text.trim();
 
-    // 1. First add the teams and get their unique IDs
-    final hostTeamId = await DBBalls.instance.getOrAddTeam(hostTeamName);
-    final visitorTeamId = await DBBalls.instance.getOrAddTeam(visitorTeamName);
+    // 1. Resolve team IDs — reuse the fixture's tournament teams directly
+    // when launched from a fixture, otherwise get-or-create by name.
+    final int hostTeamId;
+    final int visitorTeamId;
+    if (_isFixtureMatch) {
+      hostTeamId = widget.presetFixture!.teamAId!;
+      visitorTeamId = widget.presetFixture!.teamBId!;
+    } else {
+      hostTeamId = await DBBalls.instance.getOrAddTeam(hostTeamName);
+      visitorTeamId = await DBBalls.instance.getOrAddTeam(visitorTeamName);
+    }
 
     // Determine Team IDs and Roles
     bool hostBatting =
@@ -196,9 +221,9 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
     String bowlerName =
         _bowlerController.text.isNotEmpty ? _bowlerController.text : "Bowler";
 
-    final sId = await DBBalls.instance.insertPlayer(strikerName, batTeamId);
-    final nsId = await DBBalls.instance.insertPlayer(nonStrikerName, batTeamId);
-    final bId = await DBBalls.instance.insertPlayer(bowlerName, bowlTeamId);
+    final sId = await DBBalls.instance.insertPlayerByName(strikerName, batTeamId);
+    final nsId = await DBBalls.instance.insertPlayerByName(nonStrikerName, batTeamId);
+    final bId = await DBBalls.instance.insertPlayerByName(bowlerName, bowlTeamId);
 
     // 3. Prepare Match Data
     final matchData = {
@@ -217,11 +242,21 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
       'inn1_striker_id': sId,
       'inn1_non_striker_id': nsId,
       'inn1_bowler_id': bId,
+      if (widget.tournamentId != null) 'tournament_id': widget.tournamentId,
+      if (widget.presetFixture?.id != null) 'fixture_id': widget.presetFixture!.id,
     };
 
     // 2. Insert Match
     final matchId = await DBBalls.instance.insertMatch(matchData);
     ref.invalidate(matchHistoryProvider);
+
+    // Link the fixture back to this match so "Continue Match" works and
+    // the fixture list shows it as Live.
+    if (_isFixtureMatch && widget.tournamentId != null) {
+      await ref.read(fixtureListProvider(widget.tournamentId!).notifier).updateFixture(
+            widget.presetFixture!.copyWith(status: 'Live', matchId: matchId),
+          );
+    }
 
     // 5. Initialize Players Provider (using the IDs we just got)
     ref
@@ -352,13 +387,13 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
             setState(() {
               teamAErrorText = "";
             });
-          }),
+          }, readOnly: _isFixtureMatch),
           const SizedBox(height: 12),
           _buildTeamInput(_teamBController, _teamBFocus, "Team B", teamBErrorText, (value) {
             setState(() {
               teamBErrorText = "";
             });
-          }),
+          }, readOnly: _isFixtureMatch),
           const SizedBox(height: 24),
 
           _buildSectionHeader("MATCH TYPE"),
@@ -815,8 +850,9 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
     FocusNode focusNode,
     String hint,
     String errorText,
-    Function(String) onChanged,
-  ) {
+    Function(String) onChanged, {
+    bool readOnly = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -844,12 +880,14 @@ class _MatchSetupPageState extends ConsumerState<MatchSetupPage> {
           child: TextField(
             controller: controller,
             focusNode: focusNode,
+            readOnly: readOnly,
             textCapitalization: TextCapitalization.words,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: readOnly ? Colors.white54 : Colors.white),
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: const TextStyle(color: Colors.white38),
               border: InputBorder.none,
+              suffixIcon: readOnly ? const Icon(Icons.lock_outline, color: Colors.white24, size: 16) : null,
             ),
             onChanged: onChanged,
           ),
